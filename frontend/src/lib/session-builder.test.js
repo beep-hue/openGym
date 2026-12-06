@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSession, swapPick, sessionRoutine, targetMuscles, estimateMinutes, capOf } from './session-builder.js'
+import { buildSession, swapPick, sessionRoutine, recordSessionRotation, targetMuscles, estimateMinutes, capOf } from './session-builder.js'
 import { EXIDX } from './exercises.js'
 import { musclesOf } from './muscles.js'
 import { exAvailable } from './equipment.js'
@@ -56,8 +56,27 @@ describe('session builder', () => {
     expect(s.picks.map(p => p.id)).not.toContain('0025')
   })
 
+  it('remembers generated exercises per muscle for four weeks', () => {
+    const session = { picks: [
+      { id: '0025', muscles: ['chest'] },
+      { id: '0047', muscles: ['chest', 'shoulders'] },
+      { id: '0100', muscles: ['shoulders'] },
+    ] }
+    const history = recordSessionRotation(base(), session, '2026-11-05')
+    expect(history).toEqual([{ day: '2026-11-05', byMuscle: {
+      chest: ['0025', '0047'], shoulders: ['0047', '0100'],
+    } }])
+    const S = { ...base(), sessionRotation: history }
+    const chest = buildSession(S, opts({ terms: ['chest'], minutes: 40 }))
+    expect(chest.picks.map(p => p.id)).not.toContain('0025')
+    expect(chest.picks.map(p => p.id)).not.toContain('0047')
+    const shoulders = buildSession(S, opts({ terms: ['shoulders'], minutes: 40 }))
+    expect(shoulders.picks.map(p => p.id)).not.toContain('0047')
+    expect(shoulders.picks.map(p => p.id)).not.toContain('0100')
+  })
+
   it('puts what you logged and your favourites first, with the reason', () => {
-    const S = { ...base(), favEx: ['0047'], workouts: Array.from({ length: 4 }, (_, i) => ({ d: `2026-10-0${i + 1}`, entries: [{ id: '0289', sets: [{ w: 30, r: 8, done: true }] }] })) }
+    const S = { ...base(), favEx: ['0047'], workouts: Array.from({ length: 4 }, (_, i) => ({ d: `2026-09-0${i + 1}`, entries: [{ id: '0289', sets: [{ w: 30, r: 8, done: true }] }] })) }
     const s = buildSession(S, opts({ terms: ['chest'] }))
     const ids = s.picks.map(p => p.id)
     expect(ids).toContain('0047')
