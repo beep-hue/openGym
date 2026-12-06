@@ -5,7 +5,11 @@
  * existing exercise catalogue, recovery estimates and completed workout history; the
  * selector returns an explainable prescription without mutating history.
  */
-import { fatigueOf } from './recovery.js'\nimport { musclesOf } from './muscles.js'\nimport { allExercises } from './exercises.js'\n\nconst DAY_MS = 86400000
+import { fatigueOf } from './recovery.js'
+import { musclesOf } from './muscles.js'
+import { allExercises } from './exercises.js'
+
+const DAY_MS = 86400000
 const DEFAULTS = Object.freeze({
   durationMinutes: 35,
   sessionDays: [0, 1, 2, 3, 4, 5], // Sunday through Friday
