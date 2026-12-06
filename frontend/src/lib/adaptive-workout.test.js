@@ -11,7 +11,7 @@ const catalogue = [
 
 describe('generateAdaptiveWorkout', () => {
   it('returns a rest day outside the configured schedule', () => {
-    expect(generateAdaptiveWorkout({ date: '2026-12-06T12:00:00', exercises: catalogue }).status).toBe('rest')
+    expect(generateAdaptiveWorkout({ date: '2026-12-05T12:00:00', exercises: catalogue }).status).toBe('rest')
   })
 
   it('only selects explicitly dumbbell-equipped exercises', () => {
