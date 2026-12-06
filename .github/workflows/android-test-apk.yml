@@ -28,7 +28,10 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
-      - name: Run frontend test suite\n        working-directory: frontend\n        run: npm test\n      - name: Build mobile web bundle
+      - name: Run frontend test suite
+        working-directory: frontend
+        run: npm test
+      - name: Build mobile web bundle
         working-directory: frontend
         run: npm run build:mobile
       - name: Build side-by-side debug APK
