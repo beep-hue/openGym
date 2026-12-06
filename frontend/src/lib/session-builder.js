@@ -124,8 +124,8 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
   const recentCut = new Date(Date.parse(day + 'T12:00:00Z') - 2 * DAY).toISOString().slice(0, 10)
   const rotationCut = new Date(Date.parse(day + 'T12:00:00Z') - 28 * DAY).toISOString().slice(0, 10)
   const { count, last } = historyOf(S)
-  const rotationHistory = (Array.isArray(S?.sessionRotation) ? S.sessionRotation : []).filter(x => x?.day >= rotationCut && x?.day <= day && Array.isArray(x.ids) && Array.isArray(x.muscles) && x.muscles.some(m => fresh.includes(m)))
-  const generatedRecently = new Set(rotationHistory.flatMap(x => x.ids))
+  const rotationHistory = (Array.isArray(S?.sessionRotation) ? S.sessionRotation : []).filter(x => x?.day >= rotationCut && x?.day <= day && x.byMuscle && typeof x.byMuscle === 'object')
+  const generatedRecently = new Set(fresh.flatMap(m => rotationHistory.flatMap(x => Array.isArray(x.byMuscle[m]) ? x.byMuscle[m] : [])))
   const favs = new Set(favIds(S))
   const skip = new Set(exclude)
   const tiredSet = new Set(allTired ? [] : tired)
@@ -223,9 +223,9 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
 export function recordSessionRotation (S, session, day = new Date().toISOString().slice(0, 10)) {
   if (!session?.picks?.length) return Array.isArray(S?.sessionRotation) ? S.sessionRotation : []
   const muscles = [...new Set(session.picks.flatMap(p => p.muscles || []))].sort()
-  const ids = [...new Set(session.picks.map(p => p.id).filter(Boolean))]
-  const prior = (Array.isArray(S?.sessionRotation) ? S.sessionRotation : []).filter(x => x?.day !== day || !x.muscles?.some(m => muscles.includes(m)))
-  return [...prior, { day, muscles, ids }].slice(-120)
+  const byMuscle = Object.fromEntries(muscles.map(m => [m, [...new Set(session.picks.filter(p => p.muscles?.includes(m)).map(p => p.id).filter(Boolean))]]))
+  const prior = (Array.isArray(S?.sessionRotation) ? S.sessionRotation : []).filter(x => x?.day !== day || !muscles.some(m => x.byMuscle?.[m]))
+  return [...prior, { day, byMuscle }].slice(-120)
 }
 
 export function swapPick (S, session, index, opts = {}) {
