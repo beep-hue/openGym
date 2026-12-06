@@ -6,7 +6,7 @@ import { uid } from '../lib/format.js'
 import { exOr } from '../lib/exercises.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { groupOfTerm } from '../lib/muscle-filter.js'
-import { buildSession, swapPick, sessionRoutine, DURATIONS } from '../lib/session-builder.js'
+import { buildSession, swapPick, sessionRoutine, recordSessionRotation, DURATIONS } from '../lib/session-builder.js'
 import { startBuiltSession, exerciseDetailSheet } from '../sheets.jsx'
 import { nav } from '../lib/nav.js'
 import { Thumb } from './Media.jsx'
@@ -35,10 +35,12 @@ export function SessionBuilder ({ terms, close }) {
     return out
   }, [S.workouts, S.equipProfiles, S.activeEquipId, S.equipFilterOn, S.bench, S.dumbbells, S.customEx, S.favEx, terms, minutes, seed, swaps]) // eslint-disable-line react-hooks/exhaustive-deps
   const title = terms.map(termName).join(' + ')
-  const shuffle = () => { setSwaps([]); setSeed(x => x + 1) }
+  const rememberSession = () => update(s => { s.sessionRotation = recordSessionRotation(s, session) })
+  const shuffle = () => { rememberSession(); setSwaps([]); setSeed(x => x + 1) }
   const swapOne = i => setSwaps(list => [...list, [i, seed * 31 + list.length + 7]])
-  const start = () => startBuiltSession(session.picks.map(p => p.cfg), title, close)
+  const start = () => { rememberSession(); startBuiltSession(session.picks.map(p => p.cfg), title, close) }
   const save = () => {
+    rememberSession()
     const r = sessionRoutine(session, { id: uid(), name: title })
     update(s => { s.routines.push(r) })
     close()
