@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { generateAdaptiveWorkout, generateAdaptiveWorkoutForState } from './adaptive-workout.js'\nimport { EXDB } from './exercises-data.js'
+import { generateAdaptiveWorkout, generateAdaptiveWorkoutForState } from './adaptive-workout.js'
+import { EXDB } from './exercises-data.js'
 
 const catalogue = [
   { id: 'goblet-squat', name: 'Goblet squat', eq: 'dumbbell', muscles: ['quadriceps', 'gluteal'] },
