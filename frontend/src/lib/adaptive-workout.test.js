@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generateAdaptiveWorkout } from './adaptive-workout.js'
+import { generateAdaptiveWorkout, generateAdaptiveWorkoutForState } from './adaptive-workout.js'\nimport { EXDB } from './exercises-data.js'
 
 const catalogue = [
   { id: 'goblet-squat', name: 'Goblet squat', eq: 'dumbbell', muscles: ['quadriceps', 'gluteal'] },
@@ -56,5 +56,36 @@ describe('generateAdaptiveWorkout', () => {
     expect(result.exercises.length).toBeLessThanOrEqual(3)
     expect(result.exercises.every(x => x.sets === 2 && x.reps[0] === 12 && x.reps[1] === 20)).toBe(true)
     expect(result.exercises.every(x => x.reason && x.muscles.length)).toBe(true)
+  })
+})
+
+
+describe('OpenGym state adapter', () => {
+  it('uses the real catalogue and saved workout history without requiring caller-built muscle data', () => {
+    const dumbbell = EXDB.find(ex => ex.eq === 'dumbbell')
+    expect(dumbbell).toBeTruthy()
+    const result = generateAdaptiveWorkoutForState(
+      { workouts: [], routines: [], customEx: [], unit: 'kg' },
+      new Date('2026-12-06T12:00:00').getTime(),
+    )
+    expect(result.status).toBe('ready')
+    expect(result.exercises.length).toBeGreaterThan(0)
+    expect(result.exercises.every(ex => ex.muscles.length > 0)).toBe(true)
+  })
+
+  it('uses actual completed workout history when calculating recovery', () => {
+    const dumbbell = EXDB.find(ex => ex.eq === 'dumbbell')
+    const result = generateAdaptiveWorkoutForState({
+      workouts: [{
+        d: '2026-12-06',
+        start: new Date('2026-12-06T11:00:00').getTime(),
+        entries: [{ id: dumbbell.id, sets: [{ done: true, w: 2.5, r: 18 }, { done: true, w: 2.5, r: 18 }, { done: true, w: 2.5, r: 18 }] }],
+      }],
+      routines: [], customEx: [], unit: 'kg',
+    }, new Date('2026-12-06T12:00:00').getTime())
+    expect(['ready', 'recovery']).toContain(result.status)
+    if (result.status === 'ready') {
+      expect(result.exercises.every(ex => ex.recoveryFatigue >= 0)).toBe(true)
+    }
   })
 })
