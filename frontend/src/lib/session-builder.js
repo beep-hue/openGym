@@ -140,6 +140,9 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
     const name = e.n || ''
     if (!custom && (!OK_CAT.has(e.cat) || NOT_A_LIFT.test(name) || /female/i.test(name))) continue
     if (!custom && !n && !hasBall && NEEDS_BALL.test(name)) continue
+    // A flat bench profile must not be offered incline/decline variants, including bodyweight
+    // variants whose raised-hand setup is not represented by the catalogue accessory tags.
+    if (profile && eq.includes('bench') && !eq.includes('adjustable bench') && /\\b(incline|decline)\\b/i.test(name)) continue
     // Dips need bars, which no profile can tick yet (the pull-up bar's tower usually has them):
     // without one, only the bench, chair and floor kinds. Your own logged dips always stay.
     if (!custom && !n && profile && !eq.includes('pull-up bar') && /\bdips?\b/i.test(name) && !/bench|chair|floor/i.test(name)) continue
@@ -159,12 +162,16 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
     // History is a light signal, not a reason to repeat the same favourites forever. A large
     // recency penalty makes the selector explore the rest of the eligible catalogue first;
     // wider seeded variation makes Shuffle produce genuinely different combinations.
-    const score = (favs.has(e.id) ? 5 : 0) + (n ? 3 + Math.min(3, n) : 0) + familiar * (n ? 0.8 : 1.4)
+    const score = (favs.has(e.id) ? 14 : 0) + (n ? 18 + Math.min(6, n) * 3 : 0) + familiar * (n ? 0.8 : 1.6)
       + (custom ? 4 : 0) + (main.length - 1) * 2 - helpers * 3 - (recent ? 5 : 0)
-      - (recentlyUsed ? 100 : 0) + rand() * 12
+      + rand() * 4
     pool.push({ e, w, main, score, n, recentlyUsed, compound: COMPOUND.test(name) || main.length >= 2 })
   }
-  pool.sort((a, b) => b.score - a.score || (a.e.id < b.e.id ? -1 : 1))
+  // Prefer the untouched four-week pool. Only fall back to recently logged exercises when
+  // equipment/muscle constraints leave too few alternatives to build a useful session.
+  const freshPool = pool.filter(p => !p.recentlyUsed)
+  const selectionPool = freshPool.length >= fresh.length ? freshPool : pool
+  selectionPool.sort((a, b) => b.score - a.score || (a.e.id < b.e.id ? -1 : 1))
 
   // Round-robin over the muscles: each turn the muscle with the fewest picks so far takes its best
   // candidate whose movement is not in the session yet. A muscle at its cap (capOf) is done; when
@@ -178,7 +185,7 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
     const open = fresh.filter(m => hits[m] < cap(m))
     if (!open.length) break
     const m = [...open].sort((a, b) => hits[a] - hits[b] || fresh.indexOf(a) - fresh.indexOf(b))[0]
-    const c = pool.find(p => !taken.has(p.e.id) && !moves.has(movementOf(p.e)) && p.main.includes(m))
+    const c = selectionPool.find(p => !taken.has(p.e.id) && !moves.has(movementOf(p.e)) && p.main.includes(m))
     if (!c) { hits[m] = cap(m); continue }
     const cfg = pickConfig(S, c.e, c.compound)
     // Past the time asked for by more than a few minutes: that one stays out.
