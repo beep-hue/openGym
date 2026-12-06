@@ -150,11 +150,19 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
     if (Object.keys(w).some(m => w[m] >= 1 && tiredSet.has(m))) continue
     const helpers = Object.keys(w).filter(m => w[m] > 0 && w[m] < 1 && tiredSet.has(m)).length
     const recent = !!last[e.id] && last[e.id] >= recentCut
+    // Exercise rotation: avoid anything logged in the last four weeks whenever the selected
+    // muscles have alternatives. It remains eligible as a fallback for narrow equipment/muscle
+    // combinations, rather than making a valid session impossible.
+    const rotationCut = new Date(Date.parse(day + 'T12:00:00Z') - 28 * DAY).toISOString().slice(0, 10)
+    const recentlyUsed = !!last[e.id] && last[e.id] >= rotationCut
     const familiar = everydayScore(e) + (isClassicEx(e) ? 3 : -4) - (ODD.test(name) ? 6 : 0)
-    // What you already do leads: anything logged beats an unfamiliar staple, more often more so.
-    const score = (favs.has(e.id) ? 14 : 0) + (n ? 18 + Math.min(6, n) * 3 : 0) + familiar * (n ? 0.8 : 1.6)
-      + (custom ? 4 : 0) + (main.length - 1) * 2 - helpers * 3 - (recent ? 5 : 0) + rand() * 4
-    pool.push({ e, w, main, score, n, compound: COMPOUND.test(name) || main.length >= 2 })
+    // History is a light signal, not a reason to repeat the same favourites forever. A large
+    // recency penalty makes the selector explore the rest of the eligible catalogue first;
+    // wider seeded variation makes Shuffle produce genuinely different combinations.
+    const score = (favs.has(e.id) ? 5 : 0) + (n ? 3 + Math.min(3, n) : 0) + familiar * (n ? 0.8 : 1.4)
+      + (custom ? 4 : 0) + (main.length - 1) * 2 - helpers * 3 - (recent ? 5 : 0)
+      - (recentlyUsed ? 100 : 0) + rand() * 12
+    pool.push({ e, w, main, score, n, recentlyUsed, compound: COMPOUND.test(name) || main.length >= 2 })
   }
   pool.sort((a, b) => b.score - a.score || (a.e.id < b.e.id ? -1 : 1))
 
