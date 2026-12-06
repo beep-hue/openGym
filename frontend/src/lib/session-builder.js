@@ -124,6 +124,8 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
   const recentCut = new Date(Date.parse(day + 'T12:00:00Z') - 2 * DAY).toISOString().slice(0, 10)
   const rotationCut = new Date(Date.parse(day + 'T12:00:00Z') - 28 * DAY).toISOString().slice(0, 10)
   const { count, last } = historyOf(S)
+  const rotationHistory = (Array.isArray(S?.sessionRotation) ? S.sessionRotation : []).filter(x => x?.day >= rotationCut && x?.day <= day && Array.isArray(x.ids) && Array.isArray(x.muscles) && x.muscles.some(m => fresh.includes(m)))
+  const generatedRecently = new Set(rotationHistory.flatMap(x => x.ids))
   const favs = new Set(favIds(S))
   const skip = new Set(exclude)
   const tiredSet = new Set(allTired ? [] : tired)
@@ -157,7 +159,7 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
     // Exercise rotation: avoid anything logged in the last four weeks whenever the selected
     // muscles have alternatives. It remains eligible as a fallback for narrow equipment/muscle
     // combinations, rather than making a valid session impossible.
-    const recentlyUsed = !!last[e.id] && last[e.id] >= rotationCut
+    const recentlyUsed = (!!last[e.id] && last[e.id] >= rotationCut) || generatedRecently.has(e.id)
     const familiar = everydayScore(e) + (isClassicEx(e) ? 3 : -4) - (ODD.test(name) ? 6 : 0)
     // History is a light signal, not a reason to repeat the same favourites forever. A large
     // recency penalty makes the selector explore the rest of the eligible catalogue first;
@@ -216,6 +218,16 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
 }
 
 /** One pick swapped for the next best that is not in the session (`seed` varies the choice). */
+// Keep a compact, per-muscle record of sessions the user actually starts, saves or shuffles away.
+// This is stored in the profile so it survives app restarts and follows normal profile sync.
+export function recordSessionRotation (S, session, day = new Date().toISOString().slice(0, 10)) {
+  if (!session?.picks?.length) return Array.isArray(S?.sessionRotation) ? S.sessionRotation : []
+  const muscles = [...new Set(session.picks.flatMap(p => p.muscles || []))].sort()
+  const ids = [...new Set(session.picks.map(p => p.id).filter(Boolean))]
+  const prior = (Array.isArray(S?.sessionRotation) ? S.sessionRotation : []).filter(x => x?.day !== day || !x.muscles?.some(m => muscles.includes(m)))
+  return [...prior, { day, muscles, ids }].slice(-120)
+}
+
 export function swapPick (S, session, index, opts = {}) {
   const was = session.picks[index]
   if (!was) return session
