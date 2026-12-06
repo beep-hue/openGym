@@ -28,7 +28,7 @@ const dateOf = value => {
 const slugOf = value => norm(value).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 function exerciseMuscles(exercise) {
-  const raw = exercise?.muscles ?? exercise?.muscle ?? exercise?.primaryMuscles ?? []
+  const raw = exercise?.muscles ?? exercise?.muscle ?? exercise?.primaryMuscles ?? exercise?.primaries ?? [exercise?.tg, exercise?.mg, ...list(exercise?.sm)].filter(Boolean)
   return list(raw).map(item => typeof item === 'string' ? item : item?.slug ?? item?.id ?? item?.name)
     .filter(Boolean).map(slugOf)
 }
@@ -59,7 +59,7 @@ function recoveryValue(recovery, muscle) {
 }
 
 function workoutDate(workout) {
-  return dateOf(workout?.startedAt ?? workout?.date ?? workout?.createdAt ?? workout?.start)
+  return dateOf(workout?.startedAt ?? workout?.date ?? workout?.createdAt ?? workout?.d ?? workout?.start)
 }
 
 function recentExerciseCounts(history, now, days = 28) {
@@ -158,7 +158,7 @@ export function generateAdaptiveWorkout(input = {}) {
     estimatedMinutes,
     exercises: selected.map(({ exercise, fatigue, score }) => ({
       id: exercise.id,
-      name: exercise.name ?? exercise.title ?? String(exercise.id),
+      name: exercise.name ?? exercise.title ?? exercise.n ?? String(exercise.id),
       muscles: exerciseMuscles(exercise),
       sets: targetSets,
       reps: [finite(reps[0], 10), finite(reps[1], 18)],
