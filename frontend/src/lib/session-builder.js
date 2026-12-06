@@ -122,6 +122,7 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
   if (!fresh.length) return out
   const day = today || new Date(now).toISOString().slice(0, 10)
   const recentCut = new Date(Date.parse(day + 'T12:00:00Z') - 2 * DAY).toISOString().slice(0, 10)
+  const rotationCut = new Date(Date.parse(day + 'T12:00:00Z') - 28 * DAY).toISOString().slice(0, 10)
   const { count, last } = historyOf(S)
   const favs = new Set(favIds(S))
   const skip = new Set(exclude)
@@ -153,7 +154,6 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
     // Exercise rotation: avoid anything logged in the last four weeks whenever the selected
     // muscles have alternatives. It remains eligible as a fallback for narrow equipment/muscle
     // combinations, rather than making a valid session impossible.
-    const rotationCut = new Date(Date.parse(day + 'T12:00:00Z') - 28 * DAY).toISOString().slice(0, 10)
     const recentlyUsed = !!last[e.id] && last[e.id] >= rotationCut
     const familiar = everydayScore(e) + (isClassicEx(e) ? 3 : -4) - (ODD.test(name) ? 6 : 0)
     // History is a light signal, not a reason to repeat the same favourites forever. A large
