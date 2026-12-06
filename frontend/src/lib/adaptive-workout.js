@@ -5,7 +5,7 @@
  * existing exercise catalogue, recovery estimates and completed workout history; the
  * selector returns an explainable prescription without mutating history.
  */
-const DAY_MS = 86400000
+import { fatigueOf } from './recovery.js'\nimport { musclesOf } from './muscles.js'\nimport { allExercises } from './exercises.js'\n\nconst DAY_MS = 86400000
 const DEFAULTS = Object.freeze({
   durationMinutes: 35,
   sessionDays: [0, 1, 2, 3, 4, 5], // Sunday through Friday
@@ -28,7 +28,7 @@ const dateOf = value => {
 const slugOf = value => norm(value).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 function exerciseMuscles(exercise) {
-  const raw = exercise?.muscles ?? exercise?.muscle ?? exercise?.primaryMuscles ?? exercise?.primaries ?? [exercise?.tg, exercise?.mg, ...list(exercise?.sm)].filter(Boolean)
+  const raw = exercise?.muscleWeights ? Object.keys(exercise.muscleWeights) : exercise?.muscles ?? exercise?.muscle ?? exercise?.primaryMuscles ?? exercise?.primaries ?? Object.keys(musclesOf(exercise))
   return list(raw).map(item => typeof item === 'string' ? item : item?.slug ?? item?.id ?? item?.name)
     .filter(Boolean).map(slugOf)
 }
@@ -170,3 +170,26 @@ export function generateAdaptiveWorkout(input = {}) {
 }
 
 export const ADAPTIVE_WORKOUT_DEFAULTS = DEFAULTS
+
+
+/**
+ * OpenGym state adapter. Uses the app's authoritative catalogue, muscle mapping and fatigue
+ * model rather than asking callers to reconstruct any of those data structures.
+ */
+export function generateAdaptiveWorkoutForState(state, now = Date.now(), settings = {}) {
+  const workouts = Array.isArray(state?.workouts) ? state.workouts : []
+  const options = {
+    unit: state?.unit,
+    bodyweight: state?.bodyweight,
+    bodyweightUnit: state?.bodyweightUnit,
+  }
+  const recovery = fatigueOf(workouts, Number(now), options)
+  const exercises = allExercises(state).filter(exercise => exercise?.eq === 'dumbbell')
+  return generateAdaptiveWorkout({
+    date: new Date(Number(now)),
+    settings,
+    exercises,
+    recovery,
+    history: workouts,
+  })
+}
